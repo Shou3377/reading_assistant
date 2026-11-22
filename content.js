@@ -14,8 +14,11 @@
     /* 拡張機能を再読み込みした直後は使えないことがある */
   }
 
-  // 英単語〜4語程度の熟語だけを対象にする
-  const WORD_RE = /^[A-Za-z][A-Za-z'’\-]*(?: [A-Za-z][A-Za-z'’\-]*){0,3}$/;
+  // 英単語〜8語程度のフレーズを対象にする（途中のカンマ・数字も可。先頭は英字）
+  const WORD_RE = /^[A-Za-z][A-Za-z0-9'’\-]*(?:,? [A-Za-z0-9][A-Za-z0-9'’\-]*){0,7}$/;
+  const MAX_PHRASE_LEN = 80;
+  // 選択範囲の前後に付いてきた記号（引用符・括弧・句読点）
+  const EDGE_PUNCT_RE = /^[\s"“”‘’'(\[\-]+|[\s"“”‘’'()\[\].,;:!?\-]+$/g;
   const CARD_WIDTH = 340;
 
   const CSS = `
@@ -220,12 +223,12 @@
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
     const raw = sel.toString().replace(/\s+/g, ' ').trim();
-    if (!raw || raw.length > 60 || !WORD_RE.test(raw)) return null;
+    const word = raw.replace(EDGE_PUNCT_RE, '');
+    if (!word || word.length > MAX_PHRASE_LEN || !WORD_RE.test(word)) return null;
     const range = sel.getRangeAt(0);
     if (isEditable(range.startContainer)) return null;
     const rect = range.getBoundingClientRect();
     if (!rect.width && !rect.height) return null;
-    const word = raw.replace(/^['’\-]+|['’\-]+$/g, '');
     return {
       word,
       context: { sentence: extractSentence(range), url: location.href, title: document.title },

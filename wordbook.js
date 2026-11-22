@@ -215,7 +215,12 @@ $('export-json').addEventListener('click', () => {
 });
 
 $('export-csv').addEventListener('click', () => {
-  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  // Excel などで数式として実行されないよう、= + - @ タブ CR で始まるセルは先頭に ' を付ける
+  const q = (v) => {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
   const rows = [['word', 'meaning', 'context', 'note', 'correct', 'wrong', 'lookups', 'added'].join(',')];
   for (const w of words) {
     rows.push(

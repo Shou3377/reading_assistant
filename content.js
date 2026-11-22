@@ -120,7 +120,7 @@
     host = document.createElement('div');
     host.setAttribute('data-reading-assistant', '');
     host.style.cssText = 'all:initial;position:absolute;top:0;left:0;width:0;height:0;z-index:2147483647;';
-    root = host.attachShadow({ mode: 'open' });
+    root = host.attachShadow({ mode: 'closed' });
     root.innerHTML = `<style>${CSS}</style><div class="wrap"><button class="trigger" hidden title="意味を調べる">訳</button><div class="card" hidden>${CARD_HTML}</div></div>`;
     triggerEl = root.querySelector('.trigger');
     cardEl = root.querySelector('.card');

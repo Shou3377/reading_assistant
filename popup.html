@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>Reading Assistant</title>
+  <link rel="stylesheet" href="pages.css">
+  <style>
+    body { width: 300px; }
+    .wrap { padding: 16px; }
+    h1 { font-size: 15px; margin: 0 0 12px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px; text-align: center; }
+    .stat b { display: block; font-size: 20px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .stat span { font-size: 11px; color: var(--muted); }
+    .buttons { display: grid; gap: 8px; }
+    .buttons button { width: 100%; }
+    .warn { font-size: 12px; color: var(--ng); background: var(--ng-bg); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; }
+    .tip { font-size: 12px; color: var(--muted); margin: 12px 0 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Reading Assistant</h1>
+    <div class="warn" id="nokey" hidden>DeepL APIキーが未設定です。設定から登録してください。</div>
+    <div class="stats">
+      <div class="stat"><b id="total">-</b><span>単語数</span></div>
+      <div class="stat"><b id="today">-</b><span>今日追加</span></div>
+      <div class="stat"><b id="weak">-</b><span>苦手</span></div>
+    </div>
+    <div class="buttons">
+      <button class="primary" data-page="test.html">テストする</button>
+      <button data-page="wordbook.html">単語帳</button>
+      <button data-page="options">設定</button>
+    </div>
+    <p class="tip">ページ上の英単語をダブルクリック、または選択して「訳」ボタンで調べられます。</p>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

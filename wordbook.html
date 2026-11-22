@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>単語帳 - Reading Assistant</title>
+  <link rel="stylesheet" href="pages.css">
+  <style>
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .toolbar input[type=search] { flex: 1; min-width: 180px; }
+    .summary { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+    .list { display: grid; gap: 8px; }
+    .item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px;
+    }
+    .item .w { font-weight: 600; font-size: 17px; }
+    .item .m { white-space: pre-wrap; }
+    .item .ctx { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+    .item .meta { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted); }
+    .item .acts { display: flex; gap: 4px; align-self: start; }
+    .item .acts button { padding: 4px 10px; font-size: 13px; }
+    .empty { text-align: center; padding: 48px 16px; color: var(--muted); }
+    dialog {
+      border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text);
+      width: min(560px, calc(100vw - 32px)); padding: 20px;
+    }
+    dialog::backdrop { background: rgba(0,0,0,.35); }
+    dialog h2 { margin: 0 0 14px; font-size: 17px; }
+    .ctx-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .ctx-list li { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; background: var(--soft); border-radius: 8px; padding: 6px 8px; }
+    .ctx-list li span { flex: 1; }
+    .ctx-list li a { font-size: 12px; white-space: nowrap; }
+    .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="page">
+      <h1>単語帳</h1>
+      <nav>
+        <a href="wordbook.html" aria-current="page">単語帳</a>
+        <a href="test.html">テスト</a>
+        <a href="options.html">設定</a>
+      </nav>
+    </header>
+
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="単語・意味・文脈で検索">
+      <select id="sort" aria-label="並び順">
+        <option value="added">追加が新しい順</option>
+        <option value="weak">苦手な順</option>
+        <option value="lookup">検索回数が多い順</option>
+        <option value="alpha">ABC順</option>
+      </select>
+      <select id="filter" aria-label="絞り込み">
+        <option value="all">すべて</option>
+        <option value="weak">苦手のみ</option>
+        <option value="untested">未テスト</option>
+        <option value="nomeaning">意味が空</option>
+      </select>
+      <button class="primary" id="add">＋ 追加</button>
+    </div>
+    <div class="toolbar">
+      <button id="export-json">JSONで書き出し</button>
+      <button id="export-csv">CSVで書き出し</button>
+      <button id="import">JSONを読み込み</button>
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
+      <span class="status" id="io-status" style="margin:0"></span>
+    </div>
+
+    <p class="summary" id="summary"></p>
+    <div class="list" id="list"></div>
+  </div>
+
+  <dialog id="dlg">
+    <form method="dialog" id="form">
+      <h2 id="dlg-title">単語を編集</h2>
+      <label class="field"><span>単語</span><input type="text" name="word" required spellcheck="false"></label>
+      <label class="field"><span>意味</span><textarea name="meaning" rows="2"></textarea></label>
+      <label class="field"><span>メモ</span><textarea name="note" rows="2" placeholder="語源・類義語・使い方など"></textarea></label>
+      <div class="field" id="ctx-field">
+        <span>文脈</span>
+        <ul class="ctx-list" id="ctx-list"></ul>
+      </div>
+      <div class="field" id="stats-field">
+        <span>テスト成績</span>
+        <div class="row small"><span id="stats-text"></span><button type="button" class="link" id="reset-stats">成績をリセット</button></div>
+      </div>
+      <div class="status err" id="dlg-status"></div>
+      <div class="dialog-actions">
+        <button type="button" id="cancel">キャンセル</button>
+        <button type="submit" class="primary" id="dlg-save">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="wordbook.js"></script>
+</body>
+</html>

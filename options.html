@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>設定 - Reading Assistant</title>
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+  <div class="container narrow">
+    <header class="page">
+      <h1>設定</h1>
+      <nav>
+        <a href="wordbook.html">単語帳</a>
+        <a href="test.html">テスト</a>
+        <a href="options.html" aria-current="page">設定</a>
+      </nav>
+    </header>
+
+    <section class="panel">
+      <h2>DeepL APIキー</h2>
+      <label class="field">
+        <span>APIキー（無料プランのキーは末尾が <code>:fx</code>）</span>
+        <div class="row">
+          <input type="password" id="key" style="flex:1;min-width:0" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:fx">
+          <button id="toggle" type="button">表示</button>
+        </div>
+      </label>
+      <div class="row">
+        <button class="primary" id="save-key">保存</button>
+        <button id="test-key">接続テスト</button>
+      </div>
+      <div class="status" id="key-status"></div>
+      <details class="small muted" style="margin-top:12px">
+        <summary>APIキーの取り方</summary>
+        <ol>
+          <li><a href="https://www.deepl.com/pro-api" target="_blank" rel="noopener">DeepL API</a> のページで「DeepL API Free」に登録します（本人確認のためクレジットカード情報の入力が必要ですが、Free プランでは課金されません）。</li>
+          <li>ログイン後、アカウント画面の「API Keys」でキーをコピーします。</li>
+          <li>上の欄に貼り付けて「保存」→「接続テスト」で確認します。</li>
+        </ol>
+        <p>Free プランは月 50 万文字まで無料です。単語の訳に使う「文脈」の文字数はカウントされないので、普通に使う分にはまず足ります。</p>
+      </details>
+    </section>
+
+    <section class="panel">
+      <h2>ページ上の動作</h2>
+      <label class="check" style="margin-bottom:10px">
+        <input type="checkbox" id="dbl">
+        <span>単語をダブルクリックしたらすぐ調べる</span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="sel">
+        <span>ドラッグで選択したときに「訳」ボタンを出す（熟語を調べるとき用）</span>
+      </label>
+      <p class="small muted" style="margin-bottom:0">右クリックメニューの「〜を調べる」はいつでも使えます。</p>
+    </section>
+  </div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

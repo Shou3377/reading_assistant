@@ -26,6 +26,12 @@
     .bar a:hover { text-decoration: underline; }
     @media (max-width: 720px) { .bar .wide { display: none; } }
 
+    /* pages.css の「* { box-sizing: border-box }」が PDF.js のページ（枠線付き）に効くと、
+       絵（canvas）だけ枠線の分だけ縮み、選択用のテキストレイヤーとずれる。
+       ビューア内はブラウザ既定の content-box に戻す。:where() で詳細度を 0 にして、
+       PDF.js が自分で border-box を指定している部品ではそちらが勝つようにする。 */
+    :where(.pdfViewer, .pdfViewer *) { box-sizing: content-box; }
+
     /* PDFViewer はスクロールする要素が absolute であることを求める */
     #viewerContainer { position: absolute; inset: 48px 0 0 0; overflow: auto; }
     #viewerContainer.dropping { outline: 3px dashed var(--accent); outline-offset: -8px; }

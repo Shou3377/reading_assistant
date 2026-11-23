@@ -30,6 +30,9 @@
 - 拡張機能のページにはコンテンツスクリプトが届かないため、右クリック「〜を調べる」は `chrome.runtime.sendMessage({ type: 'lookup-selection', tabId })` で全体に送り、`content.js` 側でタブ ID を照合する。
 - ポップアップは `content.js` に `{ type: 'page-info' }` を送って `document.contentType` で PDF かどうかを判定する（届かなければ URL の `.pdf` で判定）。
 - 他サイトの PDF は `optional_host_permissions` を、そのサイトの分だけ `chrome.permissions.request` で求める（ボタンのクリック直後に呼ぶ必要がある）。最初から全サイトの `host_permissions` を要求しない。
+- 選択範囲のずれを防ぐための設定（どちらも外さない）:
+  - `pdfviewer.html` の `:where(.pdfViewer, .pdfViewer *) { box-sizing: content-box; }`。`pages.css` の `* { border-box }` がページの枠線に効くと、絵だけ縮んでテキストレイヤーとずれる。
+  - `pdfviewer.js` で `#viewer` に PDF の言語（無ければ `''`）を `lang` として付ける。PDF.js はその言語の canvas で文字幅を測るが、テキストレイヤーが `<html lang="ja">` を継承すると汎用フォントが日本語フォントになり、幅が合わない（serif で約 +21%、sans-serif で約 +4%。ヘッドレス Chrome で実測）。
 - PDF は信頼できない入力として扱う。`annotationMode: ENABLE`（リンクのみ、フォーム・スクリプトなし）、`isEvalSupported: false`、外部リンクは `noopener`。開く URL は http / https / file だけ受け付ける。
 
 ## lib/pdfjs（同梱ライブラリ）

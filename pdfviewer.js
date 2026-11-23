@@ -196,6 +196,19 @@ async function openDocument(params, fallbackTitle) {
     throw e;
   }
   if (loadingTask !== task) return;
+
+  // テキストレイヤー（選択用の透明な文字）の言語を、PDF.js が文字幅を測る canvas と揃える。
+  // PDF.js は「PDF の言語（無ければ空）」を付けた canvas で幅を測って span を伸縮させるが、
+  // span は <html lang="ja"> を継承するため、sans-serif / serif などの汎用フォントが日本語フォントに
+  // 置き換わり、実際の幅が測った幅と合わずに選択範囲がずれる（serif で 2 割ほど）。
+  const lang = await doc
+    .getPage(1)
+    .then((page) => page.getTextContent())
+    .then((tc) => tc.lang || '')
+    .catch(() => '');
+  if (loadingTask !== task) return;
+  $('viewer').lang = lang;
+
   viewer.setDocument(doc);
   linkService.setDocument(doc, null);
 

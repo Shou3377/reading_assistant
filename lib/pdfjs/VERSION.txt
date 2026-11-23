@@ -1,0 +1,5 @@
+pdfjs-dist 4.10.38 (https://github.com/mozilla/pdf.js)
+Source: https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-4.10.38.tgz
+sha512-/Y3fcFrXEAsMjJXeL9J8+ZG9U01LbuWaYypvDW2ycW1jL269L3js3DVBjDJ0Up9Np1uqDXsDrRihHANhZOlwdQ==
+License: Apache-2.0 (LICENSE)
+These files are copied unmodified from the package.

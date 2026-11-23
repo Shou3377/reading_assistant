@@ -2,12 +2,17 @@
   "manifest_version": 3,
   "name": "Reading Assistant - 英単語ルックアップ＆テスト",
   "short_name": "Reading Assistant",
-  "version": "1.0.0",
-  "description": "英文を読みながら知らない単語をすぐ調べて単語帳に保存し、4択・記述テストで復習できます。",
-  "permissions": ["storage", "contextMenus"],
+  "version": "1.1.0",
+  "description": "英文を読みながら知らない単語をすぐ調べて単語帳に保存し、4択・記述テストで復習できます。PDF にも対応。",
+  "permissions": ["storage", "contextMenus", "activeTab"],
   "host_permissions": [
     "https://api-free.deepl.com/*",
     "https://api.deepl.com/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*",
+    "file:///*"
   ],
   "background": {
     "service_worker": "background.js",

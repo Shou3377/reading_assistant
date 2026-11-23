@@ -4,18 +4,54 @@ import { getWord, bumpLookup, saveFromLookup, getSettings } from './lib/store.js
 // （service worker が止まると消えるが、それで問題ない）
 const cache = new Map();
 
+const PDF_VIEWER = chrome.runtime.getURL('pdfviewer.html');
+const pdfViewerUrl = (pdfUrl) => PDF_VIEWER + '?file=' + encodeURIComponent(pdfUrl);
+// URL が .pdf で終わるもの（拡張子の無い PDF はポップアップの「このPDFを開く」で開く）
+const PDF_URL_PATTERNS = ['*://*/*.pdf', '*://*/*.pdf?*', '*://*/*.PDF', '*://*/*.PDF?*', 'file:///*.pdf', 'file:///*.PDF'];
+
 chrome.runtime.onInstalled.addListener((details) => {
-  chrome.contextMenus.create({
-    id: 'ra-lookup',
-    title: '「%s」を調べる',
-    contexts: ['selection'],
+  // 更新時に作り直すので、先に全部消す
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id: 'ra-lookup',
+      title: '「%s」を調べる',
+      contexts: ['selection'],
+    });
+    chrome.contextMenus.create({
+      id: 'ra-open-pdf-link',
+      title: 'Reading Assistant の PDF ビューアで開く',
+      contexts: ['link'],
+      targetUrlPatterns: PDF_URL_PATTERNS,
+    });
+    chrome.contextMenus.create({
+      id: 'ra-open-pdf-page',
+      title: 'Reading Assistant の PDF ビューアで開く',
+      contexts: ['page'],
+      documentUrlPatterns: PDF_URL_PATTERNS,
+    });
   });
   if (details.reason === 'install') chrome.runtime.openOptionsPage();
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId === 'ra-lookup' && tab?.id != null) {
-    chrome.tabs.sendMessage(tab.id, { type: 'lookup-selection', text: info.selectionText || '' }).catch(() => {});
+  if (tab?.id == null) return;
+  switch (info.menuItemId) {
+    case 'ra-lookup': {
+      const msg = { type: 'lookup-selection', text: info.selectionText || '' };
+      if ((info.pageUrl || '').startsWith(PDF_VIEWER)) {
+        // 拡張機能のページにはコンテンツスクリプトが無いので全体に送り、タブ ID で宛先を絞る
+        chrome.runtime.sendMessage({ ...msg, tabId: tab.id }).catch(() => {});
+      } else {
+        chrome.tabs.sendMessage(tab.id, msg).catch(() => {});
+      }
+      break;
+    }
+    case 'ra-open-pdf-link':
+      if (info.linkUrl) chrome.tabs.create({ url: pdfViewerUrl(info.linkUrl), index: tab.index + 1, openerTabId: tab.id });
+      break;
+    case 'ra-open-pdf-page':
+      if (info.pageUrl) chrome.tabs.update(tab.id, { url: pdfViewerUrl(info.pageUrl) });
+      break;
   }
 });
 

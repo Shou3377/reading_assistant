@@ -16,6 +16,7 @@
     .buttons button { width: 100%; }
     .warn { font-size: 12px; color: var(--ng); background: var(--ng-bg); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; }
     .tip { font-size: 12px; color: var(--muted); margin: 12px 0 0; }
+    .pdf-here { width: 100%; margin-bottom: 8px; }
   </style>
 </head>
 <body>
@@ -27,9 +28,11 @@
       <div class="stat"><b id="today">-</b><span>今日追加</span></div>
       <div class="stat"><b id="weak">-</b><span>苦手</span></div>
     </div>
+    <button class="primary pdf-here" id="open-pdf-here" hidden>このPDFを Reading Assistant で開く</button>
     <div class="buttons">
       <button class="primary" data-page="test.html">テストする</button>
       <button data-page="wordbook.html">単語帳</button>
+      <button data-page="pdfviewer.html">PDFファイルを開く</button>
       <button data-page="options">設定</button>
     </div>
     <p class="tip">ページ上の英単語をダブルクリック、または選択して「訳」ボタンで調べられます。</p>

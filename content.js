@@ -118,6 +118,40 @@
   let current = null; // カードに表示中の単語
   let token = 0; // 古い応答を捨てるための番号
 
+  // ---- 拡張機能内の PDF ビューア（pdf/viewer.js）に読み込まれたときの切り替え ----
+  // ビューアは window.READING_ASSISTANT_EMBED = { container, source(node), tabId } を用意する。
+  //   container: ページがスクロールする要素（UI はこの中に置き、座標もこの要素基準にする）
+  //   source(node): 文脈として保存する出典 { url, title }（元の PDF の URL）
+  // 普通の Web ページでは未定義なので、従来どおり window 基準で動く。
+  const embed = () => window.READING_ASSISTANT_EMBED || null;
+
+  // 表示領域（UI を置く座標系での位置とサイズ）と、画面座標からの変換量
+  function view() {
+    const c = embed()?.container;
+    if (!c) {
+      return { ox: scrollX, oy: scrollY, left: scrollX, top: scrollY, width: document.documentElement.clientWidth, height: innerHeight };
+    }
+    const r = c.getBoundingClientRect();
+    return {
+      ox: c.scrollLeft - r.left - c.clientLeft,
+      oy: c.scrollTop - r.top - c.clientTop,
+      left: c.scrollLeft,
+      top: c.scrollTop,
+      width: c.clientWidth,
+      height: c.clientHeight,
+    };
+  }
+
+  function toUIRect(rect) {
+    const v = view();
+    return { top: rect.top + v.oy, bottom: rect.bottom + v.oy, left: rect.left + v.ox, right: rect.right + v.ox };
+  }
+
+  function pageSource(node) {
+    const e = embed();
+    return e ? e.source(node) : { url: location.href, title: document.title };
+  }
+
   function ensureUI() {
     if (host && host.isConnected) return;
     host = document.createElement('div');
@@ -171,7 +205,7 @@
       });
     }
 
-    document.documentElement.appendChild(host);
+    (embed()?.container || document.documentElement).appendChild(host);
   }
 
   function isInsideUI(e) {
@@ -183,18 +217,50 @@
     return !!el?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
   }
 
+  // PDF.js のテキストレイヤー（1 ページ分）の文字列と、選択範囲の開始・終了位置を求める。
+  // 行末は <br> で表されて textContent では前後の行がくっつくので、空白に置き換える。
+  // 行末のハイフン（"devel-" + 改行 + "opment"）はつなげる。
+  function textLayerText(layer, range) {
+    let text = '';
+    let start = -1;
+    let end = -1;
+    const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeType === 1) {
+        if (node.tagName === 'BR') {
+          if (/[A-Za-z]-$/.test(text) && start < text.length - 1) text = text.slice(0, -1);
+          else text += ' ';
+        }
+        continue;
+      }
+      if (node === range.startContainer) start = text.length + range.startOffset;
+      if (node === range.endContainer) end = text.length + range.endOffset;
+      text += node.data;
+    }
+    if (start < 0) return null;
+    if (end < start) end = start + range.toString().length;
+    return { text, offset: start, selLen: end - start };
+  }
+
   // 選択範囲を含む 1 文を取り出す
   function extractSentence(range) {
     try {
       const startNode = range.startContainer;
       const el = startNode.nodeType === 1 ? startNode : startNode.parentElement;
-      const block = el.closest('p, li, dd, dt, td, th, blockquote, figcaption, h1, h2, h3, h4, h5, h6, pre, article, section, div') || el;
-      const pre = document.createRange();
-      pre.selectNodeContents(block);
-      pre.setEnd(range.startContainer, range.startOffset);
-      const offset = pre.toString().length;
-      const text = block.textContent || '';
-      const selLen = range.toString().length;
+      const layer = embed() && el.closest('.textLayer');
+      const fromLayer = layer && textLayerText(layer, range);
+      let text, offset, selLen;
+      if (fromLayer) {
+        ({ text, offset, selLen } = fromLayer);
+      } else {
+        const block = el.closest('p, li, dd, dt, td, th, blockquote, figcaption, h1, h2, h3, h4, h5, h6, pre, article, section, div') || el;
+        const pre = document.createRange();
+        pre.selectNodeContents(block);
+        pre.setEnd(range.startContainer, range.startOffset);
+        offset = pre.toString().length;
+        text = block.textContent || '';
+        selLen = range.toString().length;
+      }
 
       let start = offset;
       while (start > 0) {
@@ -231,20 +297,16 @@
     if (!rect.width && !rect.height) return null;
     return {
       word,
-      context: { sentence: extractSentence(range), url: location.href, title: document.title },
-      rect: {
-        top: rect.top + scrollY,
-        bottom: rect.bottom + scrollY,
-        left: rect.left + scrollX,
-        right: rect.right + scrollX,
-      },
+      context: { sentence: extractSentence(range), ...pageSource(range.startContainer) },
+      rect: toUIRect(rect),
     };
   }
 
   function showTrigger(info) {
     ensureUI();
     pending = info;
-    const left = Math.min(info.rect.right + 4, scrollX + document.documentElement.clientWidth - 34);
+    const v = view();
+    const left = Math.min(info.rect.right + 4, v.left + v.width - 34);
     triggerEl.style.left = left + 'px';
     triggerEl.style.top = info.rect.bottom + 4 + 'px';
     triggerEl.hidden = false;
@@ -264,12 +326,12 @@
   function positionCard() {
     if (!current) return;
     const r = current.rect;
-    const vw = document.documentElement.clientWidth;
-    const width = Math.min(CARD_WIDTH, vw - 16);
-    const left = Math.max(scrollX + 8, Math.min(r.left, scrollX + vw - width - 8));
+    const v = view();
+    const width = Math.min(CARD_WIDTH, v.width - 16);
+    const left = Math.max(v.left + 8, Math.min(r.left, v.left + v.width - width - 8));
     const h = cardEl.offsetHeight || 280;
     let top = r.bottom + 8;
-    if (r.bottom + 8 + h > scrollY + innerHeight && r.top - h - 8 > scrollY) top = r.top - h - 8;
+    if (r.bottom + 8 + h > v.top + v.height && r.top - h - 8 > v.top) top = r.top - h - 8;
     cardEl.style.left = left + 'px';
     cardEl.style.top = top + 'px';
   }
@@ -511,8 +573,15 @@
     true
   );
 
-  chrome.runtime.onMessage.addListener((msg) => {
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    // ポップアップが「このタブは PDF か」を確かめるのに使う
+    if (msg?.type === 'page-info') {
+      if (!embed()) sendResponse({ contentType: document.contentType, url: location.href });
+      return;
+    }
     if (msg?.type !== 'lookup-selection') return;
+    // PDF ビューアのタブには全体に送られてくるので、自分のタブ宛てのものだけ扱う
+    if (msg.tabId != null && msg.tabId !== embed()?.tabId) return;
     let info = getSelectionInfo();
     if (!info) {
       const text = (msg.text || '').replace(/\s+/g, ' ').trim();
@@ -520,12 +589,13 @@
       const sel = window.getSelection();
       const range = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
       const rect = range?.getBoundingClientRect();
+      const v = view();
       info = {
         word: text.slice(0, 80),
-        context: { sentence: range ? extractSentence(range) : '', url: location.href, title: document.title },
+        context: { sentence: range ? extractSentence(range) : '', ...pageSource(range?.startContainer) },
         rect: rect && (rect.width || rect.height)
-          ? { top: rect.top + scrollY, bottom: rect.bottom + scrollY, left: rect.left + scrollX, right: rect.right + scrollX }
-          : { top: scrollY + 40, bottom: scrollY + 40, left: scrollX + 40, right: scrollX + 40 },
+          ? toUIRect(rect)
+          : { top: v.top + 40, bottom: v.top + 40, left: v.left + 40, right: v.left + 40 },
       };
     }
     hideTrigger();

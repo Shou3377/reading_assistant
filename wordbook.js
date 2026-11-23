@@ -3,6 +3,12 @@ import {
 } from './lib/store.js';
 
 const $ = (id) => document.getElementById(id);
+
+// 出典リンク。パソコン内の PDF（file:）は拡張機能のページから直接開けないので、PDF ビューアで開く
+function sourceHref(url) {
+  return /^file:/i.test(url) ? chrome.runtime.getURL('pdfviewer.html') + '?file=' + encodeURIComponent(url) : url;
+}
+
 let words = [];
 let editing = null; // { original: 元の単語 | null, entry }
 
@@ -123,7 +129,7 @@ function renderContexts() {
   $('ctx-field').hidden = !ctxs.length;
   ctxs.forEach((c, i) => {
     const li = el('li', {}, el('span', { textContent: c.sentence }));
-    if (c.url) li.append(el('a', { href: c.url, target: '_blank', rel: 'noopener', textContent: '出典', title: c.title || c.url }));
+    if (c.url) li.append(el('a', { href: sourceHref(c.url), target: '_blank', rel: 'noopener', textContent: '出典', title: c.title || c.url }));
     li.append(
       el('button', {
         type: 'button',

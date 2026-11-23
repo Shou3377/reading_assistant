@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDF - Reading Assistant</title>
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="lib/pdfjs/web/pdf_viewer.css">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { background: var(--bg); color: var(--text); overflow: hidden; }
+
+    .bar {
+      position: absolute; inset: 0 0 auto 0; height: 48px;
+      display: flex; align-items: center; gap: 8px; padding: 0 12px;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      font-size: 13px; z-index: 10;
+    }
+    .bar .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .bar .group { display: flex; align-items: center; gap: 4px; }
+    .bar button { padding: 4px 10px; min-height: 30px; }
+    .bar input[type="number"] { width: 56px; text-align: right; padding: 4px 6px; }
+    .bar select { padding: 4px 6px; }
+    .bar .muted { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .bar a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+    .bar a:hover { text-decoration: underline; }
+    @media (max-width: 720px) { .bar .wide { display: none; } }
+
+    /* PDFViewer はスクロールする要素が absolute であることを求める */
+    #viewerContainer { position: absolute; inset: 48px 0 0 0; overflow: auto; }
+    #viewerContainer.dropping { outline: 3px dashed var(--accent); outline-offset: -8px; }
+    .pdfViewer .page { box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+    @media (prefers-color-scheme: dark) { .pdfViewer .page { box-shadow: 0 1px 6px rgba(0, 0, 0, .6); } }
+
+    .panel {
+      position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+      width: min(520px, calc(100% - 32px)); z-index: 20;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 22px; font-size: 14px; line-height: 1.7;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, .12);
+    }
+    .panel h2 { font-size: 16px; margin: 0 0 8px; }
+    .panel p { margin: 0 0 12px; }
+    .panel .err { color: var(--ng); }
+    .panel .src { color: var(--muted); font-size: 12px; word-break: break-all; }
+    .panel .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .panel ol { margin: 0 0 12px; padding-left: 1.4em; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <span class="title" id="title">PDF</span>
+    <span class="group">
+      <input type="number" id="page" min="1" value="1" aria-label="ページ番号" disabled>
+      <span class="muted" id="pages">/ -</span>
+    </span>
+    <span class="group">
+      <button type="button" id="zoom-out" title="縮小" disabled>−</button>
+      <select id="zoom" aria-label="表示倍率" disabled>
+        <option value="page-width">幅に合わせる</option>
+        <option value="page-fit">ページ全体</option>
+        <option value="0.75">75%</option>
+        <option value="1">100%</option>
+        <option value="1.25">125%</option>
+        <option value="1.5">150%</option>
+        <option value="2">200%</option>
+        <option value="custom" hidden></option>
+      </select>
+      <button type="button" id="zoom-in" title="拡大" disabled>＋</button>
+    </span>
+    <button type="button" id="open-file">ファイルを開く</button>
+    <a id="original" class="wide" href="#" target="_blank" rel="noopener noreferrer" hidden>元のビューアで開く</a>
+    <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+  </div>
+
+  <div id="viewerContainer" tabindex="0">
+    <div id="viewer" class="pdfViewer"></div>
+  </div>
+
+  <div class="panel" id="panel" hidden></div>
+
+  <script type="module" src="pdfviewer.js"></script>
+  <!-- 単語を調べるポップアップ（Web ページ用と同じもの） -->
+  <script src="content.js"></script>
+</body>
+</html>

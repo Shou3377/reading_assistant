@@ -4,11 +4,14 @@
   if (window.__readingAssistantLoaded) return;
   window.__readingAssistantLoaded = true;
 
-  const settings = { autoLookupOnDblClick: true, showButtonOnSelect: true };
+  const settings = { autoLookupOnDblClick: true, showButtonOnSelect: true, cardTransparency: 30, cardPosition: 'near' };
   try {
-    chrome.storage.local.get('settings').then((r) => Object.assign(settings, r.settings || {}), () => {});
+    chrome.storage.local.get('settings').then((r) => { Object.assign(settings, r.settings || {}); applyTransparency(); }, () => {});
     chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === 'local' && changes.settings) Object.assign(settings, changes.settings.newValue || {});
+      if (area === 'local' && changes.settings) {
+        Object.assign(settings, changes.settings.newValue || {});
+        applyTransparency();
+      }
     });
   } catch {
     /* 拡張機能を再読み込みした直後は使えないことがある */
@@ -25,14 +28,16 @@
     :host { all: initial; }
     * { box-sizing: border-box; }
     .wrap {
-      --bg: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --border: #e2e2df; --soft: #f4f4f1;
+      --bg: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --border: #e2e2df; --soft0: #f4f4f1;
       --accent: #2f6fde; --accent-text: #fff; --ok: #1f8a4c; --ng: #c7372f; --mark: #fff1a8;
       font: 14px/1.55 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
       color: var(--text);
+      --alpha: .7; /* 保存ウィンドウの不透明度（設定の「透明度」から計算） */
+      --soft: color-mix(in srgb, var(--soft0) calc(var(--alpha) * 100%), transparent);
     }
     @media (prefers-color-scheme: dark) {
       .wrap {
-        --bg: #26262a; --text: #ececee; --muted: #a3a3ab; --border: #3a3a40; --soft: #2f2f34;
+        --bg: #26262a; --text: #ececee; --muted: #c9c9cf; --border: #3a3a40; --soft0: #2f2f34;
         --accent: #6c9cf0; --accent-text: #0d1320; --ok: #5fc48a; --ng: #f07a72; --mark: #5a4c12;
       }
     }
@@ -45,10 +50,12 @@
     }
     .card {
       position: absolute; width: ${CARD_WIDTH}px; max-width: calc(100vw - 16px);
-      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) calc(var(--alpha) * 100%), transparent);
+      color: var(--text); border: 1px solid var(--border);
       border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.18), 0 2px 6px rgba(0,0,0,.08);
       padding: 12px 14px 12px;
     }
+    .card.docked { position: fixed; overflow: auto; }
     .head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
     .word {
       flex: 1; min-width: 0; font-family: inherit; font-size: 18px; font-weight: 600; line-height: 1.3; color: var(--text);
@@ -152,6 +159,14 @@
     return e ? e.source(node) : { url: location.href, title: document.title };
   }
 
+  // 設定の透明度（0〜90%）を保存ウィンドウの背景に反映する。文字は透けさせない
+  function applyTransparency() {
+    const wrap = root?.querySelector('.wrap');
+    if (!wrap) return;
+    const t = Math.min(90, Math.max(0, Number(settings.cardTransparency)));
+    wrap.style.setProperty('--alpha', String(1 - (Number.isFinite(t) ? t : 30) / 100));
+  }
+
   function ensureUI() {
     if (host && host.isConnected) return;
     host = document.createElement('div');
@@ -161,6 +176,7 @@
     root.innerHTML = `<style>${CSS}</style><div class="wrap"><button class="trigger" hidden title="意味を調べる">訳</button><div class="card" hidden>${CARD_HTML}</div></div>`;
     triggerEl = root.querySelector('.trigger');
     cardEl = root.querySelector('.card');
+    applyTransparency();
     ui = {
       word: cardEl.querySelector('.word'),
       badge: cardEl.querySelector('.badge'),
@@ -325,6 +341,11 @@
 
   function positionCard() {
     if (!current) return;
+    const docked = settings.cardPosition === 'right';
+    cardEl.classList.toggle('docked', docked);
+    if (docked) return dockCard();
+    cardEl.style.maxHeight = '';
+    cardEl.style.right = '';
     const r = current.rect;
     const v = view();
     const width = Math.min(CARD_WIDTH, v.width - 16);
@@ -334,6 +355,24 @@
     if (r.bottom + 8 + h > v.top + v.height && r.top - h - 8 > v.top) top = r.top - h - 8;
     cardEl.style.left = left + 'px';
     cardEl.style.top = top + 'px';
+  }
+
+  // 「画面の右端」：スクロールしても動かないよう、表示領域の右上に固定する（本文を隠しにくくするため）
+  function dockCard() {
+    const c = embed()?.container;
+    // 右端・上端は right / top で指定し、ウィンドウの大きさが変わってもスクロールバーの内側の右上に付いたままにする
+    const vw = document.documentElement.clientWidth;
+    let top = 0;
+    let right = 0;
+    if (c) {
+      const r = c.getBoundingClientRect();
+      top = r.top + c.clientTop;
+      right = vw - (r.left + c.clientLeft + c.clientWidth);
+    }
+    cardEl.style.left = 'auto';
+    cardEl.style.right = Math.max(0, right) + 12 + 'px';
+    cardEl.style.top = top + 12 + 'px';
+    cardEl.style.maxHeight = `calc(100vh - ${top + 24}px)`;
   }
 
   function setMsg(text, kind = '') {

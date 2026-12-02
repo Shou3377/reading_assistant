@@ -67,6 +67,6 @@
 
 ## Git
 
-- リモート：`https://github.com/Shou3377/reading_assistant`（private）。SSH キーが無いので HTTPS で push する（`gh auth setup-git` を設定済み）。
+- リモート：`https://github.com/Shou3377/reading_assistant`（public）。SSH キーが無いので HTTPS で push する（`gh auth setup-git` を設定済み）。
 - ブランチは `main`。改行コードの「LF will be replaced by CRLF」警告は無害。
 - コミットメッセージは英語で、要点を箇条書きにする。保存形式に影響しないときは、そのことを本文に書く。

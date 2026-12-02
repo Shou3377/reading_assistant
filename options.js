@@ -12,6 +12,9 @@ const s = await getSettings();
 $('key').value = s.deeplKey;
 $('dbl').checked = s.autoLookupOnDblClick;
 $('sel').checked = s.showButtonOnSelect;
+$('pos').value = s.cardPosition;
+$('alpha').value = s.cardTransparency;
+$('alpha-val').textContent = s.cardTransparency + '%';
 
 $('toggle').addEventListener('click', () => {
   const k = $('key');
@@ -35,3 +38,6 @@ $('test-key').addEventListener('click', async () => {
 
 $('dbl').addEventListener('change', (e) => saveSettings({ autoLookupOnDblClick: e.target.checked }));
 $('sel').addEventListener('change', (e) => saveSettings({ showButtonOnSelect: e.target.checked }));
+$('pos').addEventListener('change', (e) => saveSettings({ cardPosition: e.target.value }));
+$('alpha').addEventListener('input', (e) => { $('alpha-val').textContent = e.target.value + '%'; });
+$('alpha').addEventListener('change', (e) => saveSettings({ cardTransparency: Number(e.target.value) }));

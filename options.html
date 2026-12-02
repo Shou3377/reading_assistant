@@ -52,6 +52,17 @@
         <input type="checkbox" id="sel">
         <span>ドラッグで選択したときに「訳」ボタンを出す（熟語を調べるとき用）</span>
       </label>
+      <label class="field" style="margin-top:14px">
+        <span>保存ウィンドウの表示位置</span>
+        <select id="pos">
+          <option value="near">選択した語の近く</option>
+          <option value="right">画面の右端（本文を隠しにくい）</option>
+        </select>
+      </label>
+      <label class="field" style="margin-top:14px">
+        <span>保存ウィンドウの透明度：<output id="alpha-val"></output></span>
+        <input type="range" id="alpha" min="0" max="90" step="5" style="width:100%">
+      </label>
       <p class="small muted" style="margin-bottom:0">右クリックメニューの「〜を調べる」はいつでも使えます。</p>
     </section>
   </div>

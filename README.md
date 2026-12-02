@@ -85,3 +85,7 @@ pdfviewer.html/js PDF ビューア（PDF.js で表示し、content.js を読み�
 pages.css         拡張ページ共通のスタイル（ダークモード対応）
 lib/pdfjs/        PDF.js 4.10.38（pdfjs-dist から未改変で同梱。Apache-2.0、VERSION.txt 参照）
 ```
+
+## ライセンス
+
+MIT License（[LICENSE](LICENSE)）。ただし `lib/pdfjs/` に同梱している PDF.js は Apache License 2.0 です（`lib/pdfjs/LICENSE` ほか）。

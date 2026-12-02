@@ -4,13 +4,14 @@
   if (window.__readingAssistantLoaded) return;
   window.__readingAssistantLoaded = true;
 
-  const settings = { autoLookupOnDblClick: true, showButtonOnSelect: true, cardTransparency: 30, cardPosition: 'near' };
+  const settings = { autoLookupOnDblClick: true, showButtonOnSelect: true, cardTransparency: 30, cardPosition: 'near', searchSuffix: 'meaning' };
   try {
     chrome.storage.local.get('settings').then((r) => { Object.assign(settings, r.settings || {}); applyTransparency(); }, () => {});
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'local' && changes.settings) {
         Object.assign(settings, changes.settings.newValue || {});
         applyTransparency();
+        updateSearchLink();
       }
     });
   } catch {
@@ -79,6 +80,8 @@
     .ctx mark { background: var(--mark); color: var(--text); border-radius: 3px; padding: 0 1px; }
     .ctx-tr { font-size: 13px; margin-top: 4px; padding: 0 2px; }
     .link { border: 0; background: none; color: var(--accent); cursor: pointer; font-family: inherit; font-size: 11px; padding: 0 0 0 6px; }
+    a.link { text-decoration: none; }
+    .search { float: right; }
     .link:hover { text-decoration: underline; }
     .msg { font-size: 12px; margin-top: 8px; color: var(--muted); }
     .msg.ok { color: var(--ok); }
@@ -100,7 +103,7 @@
       <button class="icon close" title="閉じる (Esc)">×</button>
     </div>
     <div class="tr-wrap">
-      <span class="label">DeepL訳 <button class="link tr-btn" hidden>DeepL訳を表示</button></span>
+      <span class="label">DeepL訳 <button class="link tr-btn" hidden>DeepL訳を表示</button><a class="link search" target="_blank" rel="noopener noreferrer" title="DeepL訳がおかしいときに、英語の意味を Google で調べる"></a></span>
       <div class="tr"></div>
     </div>
     <label class="label">意味（保存する内容・編集できます）</label>
@@ -182,6 +185,7 @@
       badge: cardEl.querySelector('.badge'),
       tr: cardEl.querySelector('.tr'),
       trBtn: cardEl.querySelector('.tr-btn'),
+      search: cardEl.querySelector('.search'),
       meaning: cardEl.querySelector('.meaning'),
       ctxWrap: cardEl.querySelector('.ctx-wrap'),
       ctx: cardEl.querySelector('.ctx'),
@@ -202,6 +206,7 @@
     cardEl.querySelector('.close').addEventListener('click', closeCard);
     ui.save.addEventListener('click', save);
     ui.trBtn.addEventListener('click', fetchWordTranslation);
+    ui.word.addEventListener('input', updateSearchLink);
     ui.ctxTrBtn.addEventListener('click', fetchSentenceTranslation);
     cardEl.querySelector('.open-book').addEventListener('click', () => send({ type: 'open-page', page: 'wordbook.html' }).catch(() => {}));
     cardEl.querySelector('.open-test').addEventListener('click', () => send({ type: 'open-page', page: 'test.html' }).catch(() => {}));
@@ -375,6 +380,16 @@
     cardEl.style.maxHeight = `calc(100vh - ${top + 24}px)`;
   }
 
+  // 「〇〇 meaning」（設定で「〇〇 意味」）を Google で検索するリンク（見出し語を編集したらそれに合わせる）
+  function updateSearchLink() {
+    if (!ui) return;
+    const word = ui.word.value.replace(/\s+/g, ' ').trim();
+    const suffix = settings.searchSuffix === '意味' ? '意味' : 'meaning';
+    ui.search.hidden = !word;
+    ui.search.textContent = word.length <= 20 ? `${word} ${suffix} を検索` : `${suffix} を検索`;
+    ui.search.href = 'https://www.google.com/search?q=' + encodeURIComponent(`${word} ${suffix}`);
+  }
+
   function setMsg(text, kind = '') {
     ui.msg.hidden = !text;
     ui.msg.className = 'msg ' + kind;
@@ -438,6 +453,7 @@
     current = { ...info, saved: null };
 
     ui.word.value = info.word;
+    updateSearchLink();
     ui.meaning.value = '';
     setSavedState(null);
     ui.badge.textContent = '検索中…';

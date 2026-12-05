@@ -88,7 +88,7 @@ function render() {
     const item = el(
       'div',
       { className: 'item' },
-      el('div', {}, el('div', { className: 'w', textContent: w.word }), el('div', { className: 'm', textContent: w.meaning || '（意味なし）' })),
+      el('div', { className: 'pair' }, el('div', { className: 'w', textContent: w.word }), el('div', { className: 'm', textContent: w.meaning || '（意味なし）' })),
       el('div', { className: 'acts' }, editBtn, delBtn),
       ctx ? el('div', { className: 'ctx' }, highlight(ctx.sentence, w.word), w.contexts.length > 1 ? ` (+${w.contexts.length - 1})` : null) : null,
       el(

@@ -173,6 +173,41 @@ $('reset-stats').addEventListener('click', () => {
 
 $('cancel').addEventListener('click', () => $('dlg').close());
 
+// 意味を DeepL で補完する。空ならそのまま入れ、書いてあれば次の行に足す（ボタンを押したときだけ呼ぶ）
+$('fill-meaning').addEventListener('click', async () => {
+  const btn = $('fill-meaning');
+  const word = form.word.value.replace(/\s+/g, ' ').trim();
+  if (!word) {
+    $('dlg-status').textContent = '先に単語を入力してください';
+    return form.word.focus();
+  }
+  btn.disabled = true;
+  btn.textContent = '翻訳中…';
+  $('dlg-status').textContent = '';
+  try {
+    const context = editing.entry.contexts?.[0]?.sentence || '';
+    const res = await chrome.runtime.sendMessage({ type: 'translate', text: word, context });
+    if (!res?.ok) {
+      $('dlg-status').textContent =
+        res?.error === 'NO_KEY' ? '設定画面で DeepL APIキーを入力してください' : res?.error || '翻訳できませんでした';
+      return;
+    }
+    const tr = String(res.translation || '').trim();
+    if (!tr) {
+      $('dlg-status').textContent = '訳が返ってきませんでした';
+      return;
+    }
+    const cur = form.meaning.value.trim();
+    form.meaning.value = cur ? `${cur}\n${tr}` : tr;
+    form.meaning.focus();
+  } catch (e) {
+    $('dlg-status').textContent = e.message || '翻訳できませんでした';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'DeepLで補完';
+  }
+});
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const word = form.word.value.replace(/\s+/g, ' ').trim();

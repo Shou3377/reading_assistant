@@ -77,7 +77,10 @@
     <form method="dialog" id="form">
       <h2 id="dlg-title">単語を編集</h2>
       <label class="field"><span>単語</span><input type="text" name="word" required spellcheck="false"></label>
-      <label class="field"><span>意味</span><textarea name="meaning" rows="2"></textarea></label>
+      <div class="field">
+        <span>意味 <button type="button" class="link" id="fill-meaning" title="単語の訳を DeepL で取ってきて意味の欄に入れます">DeepLで補完</button></span>
+        <textarea name="meaning" rows="2" aria-label="意味"></textarea>
+      </div>
       <label class="field"><span>メモ</span><textarea name="note" rows="2" placeholder="語源・類義語・使い方など"></textarea></label>
       <div class="field" id="ctx-field">
         <span>文脈</span>
